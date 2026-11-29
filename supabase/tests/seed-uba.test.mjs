@@ -74,7 +74,7 @@ check('22 more accounts: 10 lecturers and 12 students', (await n(`select count(*
 check('the three new sign-in accounts take admin.uba\'s password, the others a random one',
   (await n(`select count(*) n from auth.users where encrypted_password = '$2a$06$stub' || md5('Test-Pass-1234')`)) === 6);
 check('Gloria has the full first-semester load: 12 courses', (await n(`select count(*) n from public.enrollments where user_id = '${gloria}' and role = 'student'`)) === 12);
-check('her registration covers the whole year (26 courses)', (await n(`select count(*) n from public.roster_courses rc join public.student_roster s on s.id = rc.roster_id where s.claimed_by = '${gloria}'`)) === 26);
+check('her registration (Form B) is this semester\'s 12 courses', (await n(`select count(*) n from public.roster_courses rc join public.student_roster s on s.id = rc.roster_id where s.claimed_by = '${gloria}'`)) === 12);
 check('Raoul, with no Form B yet, joined only the Civil Engineering courses on his own',
   (await n(`select count(*) n from public.enrollments e join public.courses c on c.id = e.course_id where e.user_id = '${raoul}' and e.added_by = 'auto'`)) === 5
   && (await n(`select count(*) n from public.enrollments where user_id = '${raoul}'`)) === 5);
@@ -99,12 +99,12 @@ check('Gloria\'s draft transcript: 12 courses, 35 credits, all marked',
   first.ues.length === 12 && first.ues.reduce((a, u) => a + Number(u.credits), 0) === 35 && first.grades.length === 24);
 check('with the UBa layout and her programme', tr.institution.template === 'uba' && tr.programme.code === 'CVLE' && tr.level === '200');
 
-const year1 = (await db.query(`select code, title, credits from public.catalogue_courses where level = 1 and source = 'import' order by semester_no, code`)).rows;
-const formB = `UNIVERSITY OF BAMENDA\nCOURSE REGISTRATION FORM (FORM B)\nName: FON Raoul Nkwain\nMatricule: UBA26E0415\nLevel: 200\nAcademic Year: 2026/2027\n`
-  + year1.map((c) => `${c.code} ${c.title} ${Number(c.credits)} C`).join('\n');
+const sem1 = (await db.query(`select distinct c.code, c.title from public.courses c where c.code ~ '^(CVLE|CHME|PHYE|MATE|COME|ENGE|FENG|FFRE|CVET)' order by c.code`)).rows;
+const formB = `UNIVERSITY OF BAMENDA\nCOURSE REGISTRATION FORM (FORM B)\nName: FON Raoul Nkwain\nMatricule: UBA26E0415\nLevel: 200\nAcademic Year: 2026/2027\nFIRST SEMESTER\n`
+  + sem1.map((c) => `${c.code} ${c.title} C`).join('\n');
 const applied = (await asUser(raoul, `select public.form_b_apply($1, $2) as r`, ['f'.repeat(64), formB])).rows[0].r;
-check('Raoul\'s Form B registers his 26 courses: he joins the 7 open ones he was missing',
-  applied.registered === 26 && (await n(`select count(*) n from public.enrollments where user_id = '${raoul}'`)) === 12
+check('Raoul\'s first-semester Form B registers his 12 courses: he joins the 7 he was missing',
+  applied.registered === 12 && applied.semester === 'First Semester' && (await n(`select count(*) n from public.enrollments where user_id = '${raoul}'`)) === 12
   && (await n(`select count(*) n from public.enrollments where user_id = '${raoul}' and added_by = 'auto'`)) === 0);
 let wrong = '';
 try { await asUser(gloria, `select public.form_b_apply($1, $2)`, ['f'.repeat(64), formB]); } catch (e) { wrong = e.message; }

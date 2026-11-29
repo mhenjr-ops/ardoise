@@ -66,6 +66,8 @@ export default async function RegistrationPage() {
           matriculeOk: f.matriculeOk,
           yearOk: f.yearOk,
           yearUnknown: f.yearUnknown,
+          formFor: f.formFor,
+          otherSemester: f.otherSemester,
           found: f.found,
           statusIn: f.statusIn,
           statusJoins: f.statusJoins,

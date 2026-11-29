@@ -11,6 +11,8 @@ type Preview = {
   matricule_ok: boolean;
   academic_year: string | null;
   year_ok: boolean | null;
+  semester: string;
+  other_semester: string[];
   courses: Course[];
   unknown: string[];
   used_by_other: boolean;
@@ -23,6 +25,8 @@ type Labels = {
   matriculeOk: string;
   yearOk: string;
   yearUnknown: string;
+  formFor: string;
+  otherSemester: string;
   found: string;
   statusIn: string;
   statusJoins: string;
@@ -137,6 +141,10 @@ export function FormBUpload({ labels }: { labels: Labels }) {
               <Check size={15} className={state.data.year_ok ? "text-leaf-600" : "text-slate-300"} aria-hidden />
               {state.data.year_ok ? fill(labels.yearOk, { y: state.data.academic_year ?? "" }) : labels.yearUnknown}
             </li>
+            <li className="flex items-center gap-2">
+              <Check size={15} className="text-leaf-600" aria-hidden />
+              {fill(labels.formFor, { s: state.data.semester })}
+            </li>
           </ul>
           <div className="flex flex-wrap items-center justify-between gap-3 border-y border-slate-200 py-3">
             <p className="font-semibold text-slate-900">{fill(labels.found, { n: state.data.courses.length })}</p>
@@ -147,13 +155,16 @@ export function FormBUpload({ labels }: { labels: Labels }) {
               <li key={`${c.code}-${c.semester}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-2">
                 <span className="w-24 shrink-0 font-semibold text-brand-600">{c.code}</span>
                 <span className="min-w-0 flex-1 text-slate-800">{c.title}</span>
-                <span className="text-[13px] text-slate-500">
-                  {[c.semester, c.credits ? fill(labels.credits, { n: Number(c.credits) }) : null].filter(Boolean).join(" · ")}
-                </span>
+                <span className="text-[13px] text-slate-500">{c.credits ? fill(labels.credits, { n: Number(c.credits) }) : null}</span>
                 <span className="w-full text-[13px] sm:w-auto">{status(c.status)}</span>
               </li>
             ))}
           </ul>
+          {state.data.other_semester?.length ? (
+            <p className="text-[13.5px] text-slate-600">
+              {fill(labels.otherSemester, { n: state.data.other_semester.length, codes: state.data.other_semester.join(", ") })}
+            </p>
+          ) : null}
           {state.data.unknown.length ? (
             <p className="text-[13.5px] text-slate-600">{fill(labels.unknown, { codes: state.data.unknown.join(", ") })}</p>
           ) : null}

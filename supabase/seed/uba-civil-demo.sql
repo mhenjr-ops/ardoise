@@ -3,7 +3,7 @@
 -- The real first-semester load of the programme (12 courses, 35 credits, from a UBa
 -- transcript), its lecturers, timetable and CA and examination marks, and the programme's
 -- Year 1 and Year 2 courses in the catalogue. It shows the three ways a student lands in a
--- course: the year's registration (Form B, already processed for most of the class), joining
+-- course: the semester's registration (Form B, already processed for most of the class), joining
 -- on their own by department and year, and uploading their own Form B.
 --
 -- Run after uba.sql, uba-demo.sql and the catalogue and Form B migrations. Safe to run twice
@@ -199,13 +199,11 @@ begin
       insert into public.memberships (institution_id, user_id, role) values (inst, uid, 'student');
       insert into public.student_roster (institution_id, matricule, full_name, email, programme, level, claimed_by, claimed_at)
       values (inst, u ->> 'matricule', u ->> 'name', u ->> 'email', 'B.Eng. Civil Engineering and Architecture', '200', uid, now());
-      -- Most of the class: the year's registration (their Form B) is already in.
+      -- Most of the class: this semester's registration (their Form B) is already in.
       if (u ->> 'registered')::boolean then
         insert into public.roster_courses (roster_id, institution_id, course_code, semester_id)
-        select r.id, inst, cc.code, public.catalogue_semester(inst, cc.semester_no)
-        from public.student_roster r
-        join public.catalogue_courses cc on cc.institution_id = inst and cc.level = 1
-          and cc.code in (select x ->> 'code' from jsonb_array_elements(catalogue) x where (x ->> 'level')::int = 1)
+        select r.id, inst, x ->> 'code', sem1
+        from public.student_roster r, jsonb_array_elements(opened) x
         where r.institution_id = inst and r.claimed_by = uid
         on conflict do nothing;
       end if;
