@@ -5,7 +5,7 @@ import { requireInstitution } from "@/lib/session";
 import { errorText, getI18n } from "@/lib/i18n/server";
 import { formatDateTime, formatScore } from "@/lib/format";
 import { fetchAll } from "@/lib/fetch-all";
-import { loadDeliberation, loadUEs, one } from "@/lib/deliberation";
+import { loadDeliberation, loadUEs, one, resultColumns } from "@/lib/deliberation";
 import type { Decision, UEResult } from "@/lib/lmd";
 import { Badge, Button, Card, CardHeader, Empty, Field, Flash, Input, Select, buttonClass } from "@/components/ui";
 import { addBonus, computeResults, deleteDeliberation, issueTranscripts, removeBonus, setStatus } from "../actions";
@@ -41,7 +41,7 @@ export default async function DeliberationPage({ params, searchParams }: PagePro
   const d = await loadDeliberation(supabase, id);
   if (!d) notFound();
 
-  const [ues, results, { data: adjData }, { data: trData }] = await Promise.all([
+  const [units, results, { data: adjData }, { data: trData }] = await Promise.all([
     loadUEs(supabase, d),
     fetchAll<ResultRow>((from, to) =>
       supabase
@@ -58,6 +58,9 @@ export default async function DeliberationPage({ params, searchParams }: PagePro
       .order("created_at"),
     supabase.from("transcripts").select("id, student_id").eq("deliberation_id", id),
   ]);
+  // Without teaching units each course is its own column (course-by-course results).
+  const courseUnits = units.length === 0;
+  const ues = resultColumns(units, results);
   const adjustments = (adjData ?? []) as Array<{ id: number; student_id: string; teaching_unit_id: string; bonus: number; reason: string; created_at: string }>;
   const transcripts = new Map(((trData ?? []) as Array<{ id: string; student_id: string }>).map((x) => [x.student_id, x.id]));
   const programme = one(d.programme);
@@ -80,7 +83,7 @@ export default async function DeliberationPage({ params, searchParams }: PagePro
             {programme?.name} · {d.level}
           </h2>
           <p className="text-sm text-slate-500">
-            {semester?.label} · {one(semester?.academic_year)?.label} ·{" "}
+            {semester?.label} · {one(semester?.academic_year)?.label} · {t.office.results.sessions[d.session === 2 ? "2" : "1"]} ·{" "}
             {d.computed_at ? `${t.lmd.computedAt} ${formatDateTime(locale, d.computed_at)}` : t.lmd.notComputed}
           </p>
         </div>
@@ -151,8 +154,8 @@ export default async function DeliberationPage({ params, searchParams }: PagePro
         ) : null}
       </div>
 
-      {ues.length === 0 ? <Empty>{t.lmd.noUesForDelib}</Empty> : null}
-      {ues.length > 0 && d.computed_at && results.length === 0 ? <Empty>{t.lmd.noStudents}</Empty> : null}
+      {courseUnits ? <p className="text-sm text-slate-600">{t.office.results.courseUnits}</p> : null}
+      {d.computed_at && results.length === 0 ? <Empty>{t.lmd.noStudents}</Empty> : null}
 
       {results.length ? (
         <>
@@ -193,7 +196,7 @@ export default async function DeliberationPage({ params, searchParams }: PagePro
                       const tip = ue?.courses.map((c) => `${c.code}: ${formatScore(locale, c.mark)} (×${c.coefficient})`).join("\n");
                       return (
                         <td key={u.id} className={`px-3 py-2 text-center tabular-nums ${ue ? ueClass[ue.status] : "text-slate-400"}`} title={tip}>
-                          {ue?.final === null || !ue ? "ABS" : formatScore(locale, ue.final)}
+                          {!ue ? "—" : ue.final === null ? "ABS" : formatScore(locale, ue.final)}
                           {ue?.bonus ? <sup className="ml-0.5 text-[10px] text-brand-700">+{formatScore(locale, ue.bonus)}</sup> : null}
                           {ue?.status === "compensated" ? <span className="ml-1 text-[10px]">C</span> : null}
                         </td>
@@ -225,6 +228,7 @@ export default async function DeliberationPage({ params, searchParams }: PagePro
         </>
       ) : null}
 
+      {courseUnits ? null : (
       <Card id="jury" className="scroll-mt-6">
         <CardHeader title={`${t.lmd.jury} (${adjustments.length})`} />
         {adjustments.length ? (
@@ -281,6 +285,7 @@ export default async function DeliberationPage({ params, searchParams }: PagePro
           </form>
         ) : null}
       </Card>
+      )}
 
       {draft ? (
         <form action={deleteDeliberation} className="text-right">

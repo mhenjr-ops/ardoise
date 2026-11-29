@@ -32,6 +32,8 @@ type Row = {
   teachers: string;
   teaching: boolean;
   students: number;
+  /** The reader may edit this entry (the office anywhere, a head their department's). */
+  editable: boolean;
   total: number;
 };
 type Dept = { id: string; name: string; faculty: string };
@@ -53,6 +55,7 @@ export async function CatalogueBrowser({
   searchParams,
   myDepartment,
   isTeam = false,
+  canImport = isTeam,
   preparedUrl,
 }: {
   supabase: SupabaseClient;
@@ -63,6 +66,8 @@ export async function CatalogueBrowser({
   searchParams: Search;
   myDepartment?: string | null;
   isTeam?: boolean;
+  /** The office and the Ardoise team import whole lists; heads edit their department's entries. */
+  canImport?: boolean;
   /** The Ardoise team's prepared course list for this university, if there is one. */
   preparedUrl?: string;
 }) {
@@ -201,7 +206,7 @@ export async function CatalogueBrowser({
 
   return (
     <div className="space-y-5">
-      {mode === "manage" ? (
+      {mode === "manage" && canImport ? (
         <Disclosure summary={c.importTitle} open={(catalogueSize ?? 0) < 100 || (total === 0 && !q && !dept && !year && !sem)}>
           <p className="mb-2 text-[14.5px] leading-relaxed text-slate-600">{c.importBody}</p>
           {isTeam ? <p className="mb-3 text-[13.5px] text-slate-500">{c.importTeamNote}</p> : null}
@@ -328,7 +333,7 @@ export async function CatalogueBrowser({
                     </Link>
                   ) : null}
                 </div>
-                {mode === "manage" ? (
+                {mode === "manage" && r.editable ? (
                   <details className="mt-2">
                     <summary className="cursor-pointer text-[13.5px] font-semibold text-brand-600 hover:underline">{c.edit}</summary>
                     <div className="mt-3 space-y-3 rounded-xl border border-slate-200 bg-paper p-4">

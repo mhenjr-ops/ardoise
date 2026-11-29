@@ -88,6 +88,25 @@ describe("courseMark", () => {
     expect(courseMark(c, [ex, rs], grades([[ex, 14], [rs, 12]]), policy).mark).toBe(14);
   });
 
+  it("caps the mark a resit gives", () => {
+    const c = course("cap", null);
+    const ex = asg("cap", "exam");
+    const rs = asg("cap", "resit");
+    const policy: Policy = { ...DEFAULT_POLICY, resit_cap: 10 };
+    expect(courseMark(c, [ex, rs], grades([[ex, 6], [rs, 16]]), policy).mark).toBe(10);
+    expect(courseMark(c, [ex, rs], grades([[ex, 6], [rs, 8]]), policy).mark).toBe(8);
+  });
+
+  it("keeps a first-session mark above the cap", () => {
+    const c = course("cap2", null);
+    const cc = asg("cap2", "cc");
+    const ex = asg("cap2", "exam");
+    const rs = asg("cap2", "resit");
+    const policy: Policy = { ...DEFAULT_POLICY, resit_rule: "max", resit_cap: 10 };
+    // CC 18, exam 9 (30/50): 12.38 before the resit; a resit of 15 would give 16.13, capped at 10, so 12.38 stands.
+    expect(courseMark(c, [cc, ex, rs], grades([[cc, 18], [ex, 9], [rs, 15]]), policy).mark).toBe(12.38);
+  });
+
   it("honours per-course component weights", () => {
     const c = course("eng", null, 1, { cc: 50, tp: 0, exam: 50 });
     const cc = asg("eng", "cc");

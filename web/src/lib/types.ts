@@ -179,7 +179,13 @@ export type NotificationKind =
   | "discussion"
   | "results"
   | "attendance"
-  | "teaching";
+  | "teaching"
+  | "marks_submitted"
+  | "marks_approved"
+  | "marks_returned"
+  | "marks_due"
+  | "notice"
+  | "exam";
 
 export type AppNotification = {
   id: number;

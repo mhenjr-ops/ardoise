@@ -98,6 +98,7 @@ function RootStack() {
         <Stack.Screen name="notifications" options={{ title: '' }} />
         <Stack.Screen name="notification-settings" options={{ title: '' }} />
         <Stack.Screen name="grade/[id]" options={{ title: '' }} />
+        <Stack.Screen name="registration" options={{ title: '' }} />
       </Stack>
     </>
   );

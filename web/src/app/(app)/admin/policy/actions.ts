@@ -16,9 +16,12 @@ export async function savePolicy(formData: FormData) {
   const bonus = num(formData, "jury_max_bonus");
   const weights = { cc: num(formData, "w_cc"), tp: num(formData, "w_tp"), exam: num(formData, "w_exam") };
   const rule = formData.get("resit_rule") === "max" ? "max" : "replace";
+  const capText = String(formData.get("resit_cap") ?? "").trim();
+  const cap = capText === "" ? null : num(formData, "resit_cap");
   const valid =
     pass >= 0 && pass <= 20 && elim >= 0 && elim <= 20 && bonus >= 0 && bonus <= 5 &&
-    Object.values(weights).every((w) => Number.isFinite(w) && w >= 0) && Object.values(weights).some((w) => w > 0);
+    Object.values(weights).every((w) => Number.isFinite(w) && w >= 0) && Object.values(weights).some((w) => w > 0) &&
+    (cap === null || (Number.isFinite(cap) && cap >= 0 && cap <= 20));
   if (!valid) redirect("/admin/policy?error=invalid");
 
   const { supabase } = await actionSession();
@@ -30,6 +33,7 @@ export async function savePolicy(formData: FormData) {
       jury_max_bonus: bonus,
       ue_compensation: formData.get("ue_compensation") === "on",
       resit_rule: rule,
+      resit_cap: cap,
       component_weights: weights,
       updated_at: new Date().toISOString(),
     })

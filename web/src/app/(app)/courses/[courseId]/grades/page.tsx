@@ -1,17 +1,21 @@
 import Link from "next/link";
 import { Download } from "lucide-react";
 import { getCourseContext } from "@/lib/session";
-import { getI18n } from "@/lib/i18n/server";
+import { errorText, getI18n } from "@/lib/i18n/server";
 import { formatScore } from "@/lib/format";
 import { toTwenty, weightedAverage } from "@/lib/grades";
-import { Card, Empty, buttonClass } from "@/components/ui";
+import { Card, Empty, Flash, buttonClass } from "@/components/ui";
 import { WhatIfGrades } from "@/components/grading/what-if";
+import { MarksPanel, type MarksState } from "@/components/office/marks-panel";
+import { officeFlash, param } from "@/lib/office";
+import { fmt } from "@/lib/i18n/messages-engage";
 import type { Assignment, Grade } from "@/lib/types";
 
 type StudentRow = { user_id: string; profile: { full_name: string; email: string } | { full_name: string; email: string }[] | null };
 
-export default async function GradesPage({ params }: PageProps<"/courses/[courseId]/grades">) {
+export default async function GradesPage({ params, searchParams }: PageProps<"/courses/[courseId]/grades">) {
   const { courseId } = await params;
+  const sp = await searchParams;
   const [{ supabase, course, isStaff, canSeeStaffViews, user }, { t, locale }] = await Promise.all([getCourseContext(courseId), getI18n()]);
 
   const [{ data: aData }, { data: gData }, { data: sData }] = await Promise.all([
@@ -62,6 +66,21 @@ export default async function GradesPage({ params }: PageProps<"/courses/[course
     );
   }
 
+  const [{ data: marksRow }, { data: semRow }] = await Promise.all([
+    supabase
+      .from("course_marks")
+      .select("status, submitted_at, reviewed_at, note, reviewer:profiles!course_marks_reviewed_by_fkey(full_name)")
+      .eq("course_id", course.id)
+      .maybeSingle(),
+    supabase.from("courses").select("semester:semesters(marks_deadline)").eq("id", course.id).maybeSingle(),
+  ]);
+  const mr = marksRow as { status: MarksState["status"]; submitted_at: string | null; reviewed_at: string | null; note: string | null; reviewer: { full_name: string } | { full_name: string }[] | null } | null;
+  const marks: MarksState = mr
+    ? { ...mr, reviewer: (Array.isArray(mr.reviewer) ? mr.reviewer[0] : mr.reviewer)?.full_name ?? null }
+    : { status: "open", submitted_at: null, reviewed_at: null, reviewer: null, note: null };
+  const sem = (semRow as { semester: { marks_deadline: string | null } | { marks_deadline: string | null }[] | null } | null)?.semester;
+  const deadline = (Array.isArray(sem) ? sem[0] : sem)?.marks_deadline ?? null;
+
   const students = ((sData ?? []) as StudentRow[])
     .map((row) => {
       const p = Array.isArray(row.profile) ? row.profile[0] : row.profile;
@@ -69,8 +88,28 @@ export default async function GradesPage({ params }: PageProps<"/courses/[course
     })
     .sort((a, b) => a.name.localeCompare(b.name, locale));
 
+  // Who still has no mark: any CA-type mark, and the exam when the course has one.
+  const published = assignments.filter((a) => a.published);
+  const hasMark = (sid: string, comps: string[]) =>
+    grades.some((g) => g.student_id === sid && g.score !== null && published.some((a) => a.id === g.assignment_id && comps.includes(a.component)));
+  const hasExam = published.some((a) => a.component === "exam");
+  const caTypes = published.some((a) => ["cc", "tp", "other"].includes(a.component));
+  const missingCa = caTypes ? students.filter((s) => !hasMark(s.id, ["cc", "tp", "other"])).length : 0;
+  const missingExam = hasExam ? students.filter((s) => !hasMark(s.id, ["exam"])).length : 0;
+
   return (
     <div className="space-y-4">
+      <Flash error={errorText(t, param(sp.error))} ok={officeFlash(t, sp, fmt)} />
+      <MarksPanel
+        courseId={course.id}
+        state={marks}
+        canSubmit={isStaff}
+        missingCa={missingCa}
+        missingExam={missingExam}
+        deadline={deadline}
+        t={t}
+        locale={locale}
+      />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-sm text-slate-500">{t.grades.weightNote}</p>
         <a href={`/courses/${course.id}/grades/export`} className={buttonClass("secondary", "sm")}>

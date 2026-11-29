@@ -9,6 +9,8 @@ import { weightedAverage } from "@/lib/grades";
 import { addDays, daysUntil, EVENT_COLORS, expandEvents, formatDayLabel, formatTime, watDayKey, watDayStart } from "@/lib/calendar";
 import { notificationText, timeAgo } from "@/lib/notifications";
 import { Card, CardHeader, Empty } from "@/components/ui";
+import { NoticesCard } from "@/components/office/notices-card";
+import { MarksWaiting } from "@/components/office/marks-waiting";
 import { NDOP_CHALK } from "@/lib/ndop";
 import { CourseCard } from "@/components/course/course-card";
 import { SetupChecklist } from "@/components/home/setup-checklist";
@@ -222,6 +224,7 @@ export default async function DashboardPage() {
       </section>
 
       {can.manageSchool ? <SetupChecklist supabase={supabase} institution={institution} t={t} /> : null}
+      {can.manageStudents || can.oversees ? <MarksWaiting supabase={supabase} institutionId={institution.id} t={t} /> : null}
       {can.manageStudents ? <OfficePanel supabase={supabase} institutionId={institution.id} t={t} /> : null}
       {can.oversees ? (
         <DepartmentPanel supabase={supabase} institutionId={institution.id} memberships={memberships} t={t} locale={locale} />
@@ -286,6 +289,7 @@ export default async function DashboardPage() {
         </section>
 
         <aside className="space-y-6">
+          <NoticesCard supabase={supabase} institutionId={institution.id} t={t} locale={locale} />
           <Card>
             <CardHeader title={t.dash.todayTitle} action={<Link href="/calendar" className="text-[13.5px] font-semibold text-brand-600 hover:underline">{t.shell.viewAll}</Link>} />
             {todays.length === 0 ? (

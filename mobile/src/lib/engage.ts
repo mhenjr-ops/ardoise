@@ -38,7 +38,22 @@ export const EVENT_COLORS: Record<EventKind, string> = {
   holiday: '#8D5B07',
 };
 
-export type NotificationKind = 'announcement' | 'assignment' | 'grade' | 'submission' | 'message' | 'discussion' | 'results' | 'attendance';
+export type NotificationKind =
+  | 'announcement'
+  | 'assignment'
+  | 'grade'
+  | 'submission'
+  | 'message'
+  | 'discussion'
+  | 'results'
+  | 'attendance'
+  | 'teaching'
+  | 'marks_submitted'
+  | 'marks_approved'
+  | 'marks_returned'
+  | 'marks_due'
+  | 'notice'
+  | 'exam';
 export type AppNotification = {
   id: number;
   kind: NotificationKind;

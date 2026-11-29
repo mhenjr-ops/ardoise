@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import { Ring } from '@/components/ndop';
@@ -83,6 +83,10 @@ export default function ResultsScreen() {
   return (
     <>
       <Screen>
+        <Card style={{ padding: 16, gap: 10 }}>
+          <Text style={st.draftHelp}>{t.formB.linkHelp}</Text>
+          <Button title={t.formB.link} variant="secondary" onPress={() => router.push('/registration')} />
+        </Card>
         {registered ? (
           <Card style={{ padding: 16, gap: 10 }}>
             <Text style={st.draftHelp}>{t.draftTranscriptHelp}</Text>

@@ -33,6 +33,9 @@ export default async function PolicyPage({ searchParams }: PageProps<"/admin/pol
             <Field label={t.lmd.juryMaxBonus}>
               <Input name="jury_max_bonus" inputMode="decimal" defaultValue={String(p.jury_max_bonus)} required />
             </Field>
+            <Field label={t.office.results.resitCap} hint={t.office.results.resitCapHelp}>
+              <Input name="resit_cap" inputMode="decimal" defaultValue={p.resit_cap === null ? "" : String(p.resit_cap)} placeholder="10" />
+            </Field>
           </div>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" name="ue_compensation" defaultChecked={p.ue_compensation} className="h-4 w-4 accent-brand-600" />

@@ -23,11 +23,12 @@ export async function createDeliberation(formData: FormData) {
   const programme = str(formData, "programme_id");
   const semester = str(formData, "semester_id");
   const level = str(formData, "level");
+  const session = str(formData, "session") === "2" ? 2 : 1;
   if (!programme || !semester || !level) redirect("/admin/deliberations?error=invalid");
   const { supabase } = await actionSession();
   const { data, error } = await supabase
     .from("deliberations")
-    .insert({ programme_id: programme, semester_id: semester, level })
+    .insert({ programme_id: programme, semester_id: semester, level, session })
     .select("id")
     .single();
   if (error || !data) redirect(`/admin/deliberations?error=${errorCode(error)}`);

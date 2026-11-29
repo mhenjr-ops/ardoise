@@ -9,7 +9,7 @@ import { useI18n } from '@/lib/i18n';
 import { pushPermission, registerForPush } from '@/lib/push';
 import { supabase } from '@/lib/supabase';
 
-const KINDS: NotificationKind[] = ['announcement', 'assignment', 'grade', 'results', 'message', 'discussion', 'attendance', 'submission'];
+const KINDS = ['announcement', 'assignment', 'grade', 'results', 'notice', 'message', 'discussion', 'attendance', 'submission'] as const satisfies readonly NotificationKind[];
 
 /** Which notifications make the phone ring. Muted kinds still appear under the bell. */
 export default function NotificationSettingsScreen() {

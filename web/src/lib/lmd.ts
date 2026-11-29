@@ -4,7 +4,8 @@
  * mark per course  = weighted mix of components (CC, TP, exam), each the
  *                    weighted average of its assignments scaled to /20;
  *                    a graded resit replaces the exam (or the better of the
- *                    two, per policy)
+ *                    two, per policy), and the course mark it gives may be
+ *                    capped (the earlier mark stands when higher)
  * mark per UE      = average of its courses weighted by coefficient,
  *                    plus any jury bonus (capped by policy)
  * semester average = average of UE marks weighted by credits
@@ -23,6 +24,8 @@ export type Policy = {
   resit_rule: "replace" | "max";
   component_weights: Record<string, number>;
   jury_max_bonus: number;
+  /** Highest course mark a resit can give; null for no cap. */
+  resit_cap: number | null;
 };
 
 export type EngineCourse = {
@@ -87,6 +90,7 @@ export const DEFAULT_POLICY: Policy = {
   resit_rule: "replace",
   component_weights: { cc: 30, tp: 20, exam: 50 },
   jury_max_bonus: 1,
+  resit_cap: null,
 };
 
 export function round2(n: number): number {
@@ -144,24 +148,29 @@ export function courseMark(
   const examGroup = groupAverage(mine.filter((a) => a.component === "exam"), studentGrades);
   const resit = groupAverage(mine.filter((a) => a.component === "resit"), studentGrades);
 
-  let exam: number | null = examGroup ? examGroup.avg : null;
-  if (resit && resit.graded) {
+  const firstExam: number | null = examGroup ? examGroup.avg : null;
+  let exam = firstExam;
+  const resitUsed = !!(resit && resit.graded);
+  if (resit && resitUsed) {
     exam = policy.resit_rule === "max" && exam !== null ? Math.max(exam, resit.avg) : resit.avg;
   }
 
   const weights = course.component_weights ?? policy.component_weights;
-  const parts: Array<[number, number]> = [];
-  if (cc) parts.push([cc.avg, Number(weights.cc ?? 0)]);
-  if (tp) parts.push([tp.avg, Number(weights.tp ?? 0)]);
-  if (exam !== null) parts.push([exam, Number(weights.exam ?? 0)]);
+  const mix = (examMark: number | null): number => {
+    const parts: Array<[number, number]> = [];
+    if (cc) parts.push([cc.avg, Number(weights.cc ?? 0)]);
+    if (tp) parts.push([tp.avg, Number(weights.tp ?? 0)]);
+    if (examMark !== null) parts.push([examMark, Number(weights.exam ?? 0)]);
+    const sumW = parts.reduce((s, [, w]) => s + Math.max(0, w), 0);
+    if (sumW > 0) return parts.reduce((s, [v, w]) => s + v * Math.max(0, w), 0) / sumW;
+    return parts.length ? parts.reduce((s, [v]) => s + v, 0) / parts.length : 0;
+  };
 
-  let sumW = parts.reduce((s, [, w]) => s + Math.max(0, w), 0);
-  let mark: number;
-  if (sumW > 0) {
-    mark = parts.reduce((s, [v, w]) => s + v * Math.max(0, w), 0) / sumW;
-  } else {
-    sumW = parts.length;
-    mark = parts.reduce((s, [v]) => s + v, 0) / sumW;
+  let mark = mix(exam);
+  if (resitUsed && policy.resit_cap !== null) {
+    // A resit lifts the mark at most to the cap; a higher mark from the first session stands.
+    const before = firstExam === null ? 0 : mix(firstExam);
+    mark = Math.min(mark, Math.max(before, policy.resit_cap));
   }
 
   return {
@@ -273,5 +282,6 @@ export function toPolicy(row: Partial<Record<keyof Policy, unknown>> | null | un
     resit_rule: row.resit_rule === "max" ? "max" : "replace",
     component_weights: weights,
     jury_max_bonus: Number(row.jury_max_bonus ?? DEFAULT_POLICY.jury_max_bonus),
+    resit_cap: row.resit_cap === null || row.resit_cap === undefined || row.resit_cap === "" ? null : Number(row.resit_cap),
   };
 }

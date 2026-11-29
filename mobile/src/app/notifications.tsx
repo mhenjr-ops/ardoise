@@ -19,6 +19,13 @@ const KIND_ICON: Record<NotificationKind, { icon: IconName; bg: string; fg: stri
   discussion: { icon: 'chat', bg: colors.dangerSoft, fg: colors.danger },
   results: { icon: 'cap', bg: colors.ochreSoft, fg: colors.ochreText },
   attendance: { icon: 'check', bg: colors.leafSoft, fg: colors.leaf },
+  teaching: { icon: 'cap', bg: colors.brandSoft, fg: colors.board },
+  marks_submitted: { icon: 'send', bg: colors.ochreSoft, fg: colors.ochreText },
+  marks_approved: { icon: 'lock', bg: colors.leafSoft, fg: colors.leaf },
+  marks_returned: { icon: 'chat', bg: colors.dangerSoft, fg: colors.danger },
+  marks_due: { icon: 'calendar', bg: colors.ochreSoft, fg: colors.ochreText },
+  notice: { icon: 'pin', bg: colors.infoSoft, fg: colors.info },
+  exam: { icon: 'calendar', bg: colors.dangerSoft, fg: colors.danger },
 };
 
 export default function NotificationsScreen() {

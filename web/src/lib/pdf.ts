@@ -231,7 +231,8 @@ export async function buildPvPdf(input: PvInput): Promise<Uint8Array> {
     { text: r.student_name },
     ...input.ues.map((u) => {
       const ue = r.ue_results.find((x) => x.ue_id === u.id);
-      if (!ue || ue.final === null) return { text: "ABS", color: MUTED };
+      if (!ue) return { text: "-", color: MUTED };
+      if (ue.final === null) return { text: "ABS", color: MUTED };
       const suffix = ue.status === "compensated" ? " C" : ue.status === "failed" ? " NV" : "";
       return { text: `${formatScore(locale, ue.final)}${suffix}`, color: statusColor(ue.status) };
     }),
@@ -518,5 +519,89 @@ export async function buildDraftTranscriptPdf(input: {
       rotate: degrees(angle),
     });
   }
+  return doc.save();
+}
+
+export type MarkSheetInput = {
+  t: Messages;
+  locale: Locale;
+  institution: string;
+  course: { code: string; title: string; department: string | null; credits: number | null };
+  semester: string;
+  year: string;
+  lecturers: string;
+  status: string;
+  passMark: number;
+  hasTp: boolean;
+  rows: Array<{ matricule: string; name: string; cc: number | null; tp: number | null; exam: number | null; mark: number | null }>;
+  date: string;
+};
+
+/** One course's marks for the department and the registrar, with signature lines. */
+export async function buildMarkSheetPdf(input: MarkSheetInput): Promise<Uint8Array> {
+  const { t, locale } = input;
+  const s = t.office.sheet;
+  const doc = await PDFDocument.create();
+  doc.setTitle(`${s.title} ${input.course.code} ${input.semester} ${input.year}`);
+  doc.setProducer("Ardoise");
+  const f = await fonts(doc);
+  const w = new Writer(doc, f, A4_PORTRAIT);
+
+  w.text(input.institution.toUpperCase(), { size: 11, bold: true, color: MUTED });
+  w.text(s.title.toUpperCase(), { size: 16, bold: true, gap: 6 });
+  w.text(`${input.course.code} · ${input.course.title}`, { size: 11.5, bold: true });
+  w.text(
+    [input.course.department, `${input.semester} ${input.year}`, input.course.credits ? `${s.credits}: ${formatScore(locale, input.course.credits)}` : null]
+      .filter(Boolean)
+      .join(" · "),
+    { size: 9.5 },
+  );
+  w.text(`${s.lecturer}: ${input.lecturers || "-"}`, { size: 9.5 });
+  w.text(`${s.status}: ${input.status} · ${input.date}`, { size: 9, color: MUTED, gap: 8 });
+
+  const columns: Column[] = [
+    { header: "N°", width: 26, align: "center" },
+    { header: s.matricule, width: 86 },
+    { header: s.name, width: input.hasTp ? 186 : 236 },
+    { header: s.cc, width: 52, align: "center" },
+    ...(input.hasTp ? [{ header: s.tp, width: 50, align: "center" as const }] : []),
+    { header: s.exam, width: 60, align: "center" },
+    { header: s.mark, width: w.width - (26 + 86 + (input.hasTp ? 186 : 236) + 52 + (input.hasTp ? 50 : 0) + 60), align: "center" },
+  ];
+  const score = (v: number | null) => (v === null ? { text: s.absent, color: MUTED } : { text: formatScore(locale, v) });
+  const rows: Cell[][] = input.rows.map((r, i) => [
+    { text: String(i + 1) },
+    { text: r.matricule || "-" },
+    { text: r.name },
+    score(r.cc),
+    ...(input.hasTp ? [score(r.tp)] : []),
+    score(r.exam),
+    r.mark === null
+      ? { text: s.absent, color: MUTED, bold: true }
+      : { text: formatScore(locale, r.mark), bold: true, color: r.mark < input.passMark ? rgb(0.73, 0.11, 0.11) : INK },
+  ]);
+  w.table(columns, rows, 8.5, new Set(input.rows.map((_, i) => i).filter((i) => i % 2 === 1)));
+
+  const marks = input.rows.map((r) => r.mark).filter((m): m is number => m !== null);
+  const avg = marks.length ? marks.reduce((a, b) => a + b, 0) / marks.length : null;
+  w.ensure(110);
+  w.text(
+    [
+      s.students.replace("{n}", String(input.rows.length)),
+      `${s.average}: ${formatScore(locale, avg === null ? null : Math.round(avg * 100) / 100)}`,
+      s.passed.replace("{n}", String(marks.filter((m) => m >= input.passMark).length)).replace("{mark}", formatScore(locale, input.passMark)),
+    ].join(" · "),
+    { size: 9.5, gap: 22 },
+  );
+  const half = w.width / 2;
+  const top = w.y;
+  for (const [i, label] of [s.lecturer, s.hod].entries()) {
+    const x = MARGIN + i * half;
+    w.page.drawText(f.safe(label), { x, y: top - 10, size: 9.5, font: f.bold, color: INK });
+    w.page.drawText(f.safe(s.signature), { x, y: top - 22, size: 8, font: f.regular, color: MUTED });
+    w.page.drawLine({ start: { x, y: top - 62 }, end: { x: x + half - 24, y: top - 62 }, thickness: 0.6, color: RULE });
+  }
+  w.y = top - 70;
+  w.footer(`Ardoise · ${input.course.code} · ${input.date}`);
   return doc.save();
 }

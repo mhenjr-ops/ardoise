@@ -1,5 +1,6 @@
 import { enEngage, frEngage, type EngageMessages } from "./messages-engage";
 import { enRoles, frRoles, type RolesMessages } from "./messages-roles";
+import { enOffice, frOffice, type OfficeMessages } from "./messages-office";
 
 export type Locale = "fr" | "en";
 export const LOCALES: Locale[] = ["fr", "en"];
@@ -373,6 +374,11 @@ const fr = {
   },
   errors: {
     generic: "Une erreur est survenue. Réessayez.",
+    marks_locked: "Les notes de ce cours sont validées et verrouillées. La scolarité peut les rouvrir.",
+    note_required: "Indiquez la raison.",
+    registration_closed: "La période d'ajout/retrait est fermée.",
+    not_active: "Votre inscription n'est pas active ce semestre : voyez la scolarité.",
+    first_session_not_published: "Publiez d'abord la session normale.",
     logo_too_large: "Le logo dépasse 1 Mo.",
     logo_type: "Utilisez une image PNG, JPEG ou WebP.",
     in_use: "Encore utilisé : retirez d'abord ce qu'il contient.",
@@ -777,6 +783,11 @@ const en: CoreMessages = {
   },
   errors: {
     generic: "Something went wrong. Try again.",
+    marks_locked: "This course's marks are approved and locked. The registrar can reopen them.",
+    note_required: "Give the reason.",
+    registration_closed: "The add/drop period is closed.",
+    not_active: "Your registration is not active this semester: see the registrar.",
+    first_session_not_published: "Publish the main session first.",
     logo_too_large: "The logo is over 1 MB.",
     logo_type: "Use a PNG, JPEG or WebP image.",
     in_use: "Still in use: remove what's inside it first.",
@@ -810,11 +821,11 @@ const en: CoreMessages = {
   },
 };
 
-export type Messages = CoreMessages & EngageMessages & RolesMessages;
+export type Messages = CoreMessages & EngageMessages & RolesMessages & OfficeMessages;
 
 export const messages: Record<Locale, Messages> = {
-  fr: { ...fr, ...frEngage, ...frRoles },
-  en: { ...en, ...enEngage, ...enRoles },
+  fr: { ...fr, ...frEngage, ...frRoles, ...frOffice },
+  en: { ...en, ...enEngage, ...enRoles, ...enOffice },
 };
 
 export function isLocale(value: unknown): value is Locale {

@@ -9,6 +9,7 @@ import {
   LogOut,
   MessageSquareText,
   MessagesSquare,
+  Pin,
   Settings2,
   ShieldAlert,
   ShieldCheck,
@@ -119,6 +120,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     if (can.adminArea) {
       items.push({ href: "/admin", label: t.nav.admin, icon: <Settings2 size={19} aria-hidden /> });
     }
+    items.push({ href: "/notices", label: t.office.notices.title, icon: <Pin size={19} aria-hidden /> });
   }
   const displayName = profile.full_name || profile.email;
   const topRole = (["owner", "admin", "registrar", "dean", "hod", "teacher", "student"] as const).find((r) => roles.includes(r));

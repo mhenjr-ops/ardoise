@@ -22,7 +22,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   const { error, ok } = await searchParams;
 
   // Deans and heads of department work from their dashboard and the Staff tab.
-  if (!can.manageStudents) redirect(can.adminArea ? "/admin/people" : "/dashboard");
+  if (!can.manageStudents) redirect(can.oversees ? "/admin/department" : can.adminArea ? "/admin/people" : "/dashboard");
 
   const inst = institution.id;
   const head = { count: "exact" as const, head: true };

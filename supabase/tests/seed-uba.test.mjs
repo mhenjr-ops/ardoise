@@ -111,4 +111,40 @@ try { await asUser(gloria, `select public.form_b_apply($1, $2)`, ['f'.repeat(64)
 check('Gloria cannot use Raoul\'s Form B', wrong.includes('form_b_not_yours'));
 await db.exec(civil);
 check('running the class seed again adds nothing', (await n(`select count(*) n from auth.users`)) === 40);
+
+// The office's side: a head of department and a registrar, marks, exams, notices.
+const office = readFileSync(new URL('../seed/uba-office-demo.sql', import.meta.url), 'utf8');
+await db.exec(office);
+const hod = await uid('hod.civil@demo.ardoise.cm');
+const registrar = await uid('registrar.uba@demo.ardoise.cm');
+const ubaId = (await db.query(`select id from public.institutions where slug = 'uba'`)).rows[0].id;
+const semId = (await db.query(`select public.current_semester($1) as s`, [ubaId])).rows[0].s;
+check('a head of department and a registrar, with Dr Tita\'s password',
+  (await n(`select count(*) n from auth.users`)) === 42
+  && (await n(`select count(*) n from auth.users where encrypted_password = '$2a$06$stub' || md5('Test-Pass-1234')`)) === 8);
+const board = (await asUser(hod, `select code, status from public.marks_board($1, $2)`, [ubaId, semId])).rows;
+const st = Object.fromEntries(board.map((b) => [b.code, b.status]));
+check('the head\'s marks board: CVLE2101 to approve, CVLE2105 approved, CVLE2102 sent back, the rest open',
+  st.CVLE2101 === 'submitted' && st.CVLE2105 === 'approved' && st.CVLE2102 === 'returned' && st.CVLE2103 === 'open');
+check('and a notification to approve', (await n(`select count(*) n from public.notifications where user_id = '${hod}' and kind = 'marks_submitted' and read_at is null`)) === 1);
+let locked = '';
+try {
+  await asUser(tita, `update public.grades g set score = score from public.courses c where c.id = g.course_id and c.code = 'CVLE2105'`);
+} catch (e) { locked = e.message; }
+check('approved marks are locked for Dr Tita', locked.includes('marks_locked'));
+const clashes = (await asUser(registrar, `select code_a, code_b, kind from public.exam_clashes($1)`, [semId])).rows;
+check('the exam timetable has one clash to find', clashes.length === 1 && clashes[0].kind === 'students'
+  && [clashes[0].code_a, clashes[0].code_b].sort().join() === 'MATE2101,PHYE2101');
+check('the exams are on the class calendar', (await asUser(gloria, `select 1 from public.calendar_events where kind = 'exam' and title like 'Exam: %'`)).rows.length === 6);
+const civilDept = (await db.query(`select department_id from public.memberships where user_id = $1`, [hod])).rows[0].department_id;
+const risk = (await asUser(hod, `select full_name, reason, value from public.students_at_risk($1, $2)`, [civilDept, semId])).rows;
+check('EBOT is at risk for attendance (1 in 4)', risk.some((r) => r.full_name === 'EBOT Ivan Tambe' && r.reason === 'attendance' && Number(r.value) === 25));
+check('Gloria sees the registrar\'s notice but not the staff meeting',
+  (await asUser(gloria, `select title from public.notices`)).rows.map((r) => r.title).join() === 'First semester examinations');
+check('Dr Tita sees both', (await asUser(tita, `select 1 from public.notices`)).rows.length === 2);
+const reg = (await asUser(registrar, `select * from public.registration_board($1, $2)`, [ubaId, semId])).rows.find((r) => r.level === '200');
+check('the registrar\'s registration board: 12 students, all with courses', reg && reg.placed === 12 && reg.no_courses === 0);
+await db.exec(office);
+check('running the office seed again adds nothing', (await n(`select count(*) n from auth.users`)) === 42
+  && (await n(`select count(*) n from public.exam_slots`)) === 6);
 done();

@@ -25,8 +25,8 @@ export function capabilities(roles: InstitutionRole[]) {
     manageStudents: has("admin", "registrar"),
     /** Deliberations, grading rules, transcripts. */
     runResults: has("registrar"),
-    /** Read results and deliberations. */
-    readResults: has("admin", "registrar", "dean"),
+    /** Read results and deliberations (deans and heads: their own programmes). */
+    readResults: has("admin", "registrar", "dean", "hod"),
     /** Can invite at least one kind of staff. */
     inviteStaff: has("admin", "dean", "hod"),
     /** Oversees a faculty or department. */

@@ -16,7 +16,12 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
     { href: "/admin/structure", label: t.lmd.nav.structure, show: can.adminArea },
     { href: "/admin/requests", label: t.nav2.requests, show: can.adminArea },
     { href: "/admin/profile", label: t.look.tab, show: can.manageSchool },
+    { href: "/admin/marks", label: t.office.nav.marks, show: can.adminArea },
+    { href: "/admin/registration", label: t.office.nav.registration, show: can.adminArea },
+    { href: "/admin/department", label: t.office.nav.department, show: can.oversees || can.manageStudents },
+    { href: "/admin/exams", label: t.office.nav.exams, show: can.adminArea },
     { href: "/admin/deliberations", label: t.lmd.nav.deliberations, show: can.readResults },
+    { href: "/admin/promotion", label: t.office.nav.promotion, show: can.manageStudents },
     { href: "/admin/policy", label: t.lmd.nav.policy, show: can.runResults },
   ].filter((tab) => tab.show);
   return (

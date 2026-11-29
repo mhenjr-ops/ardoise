@@ -22,7 +22,7 @@ export default async function AdminCataloguePage({ searchParams }: PageProps<"/a
       <h2 className="font-display text-2xl font-semibold">{t.catalogue.title}</h2>
       <p className="mb-5 mt-1.5 max-w-3xl text-[15px] leading-relaxed text-slate-600">{t.catalogue.intro}</p>
       <Flash ok={catalogueFlash(t, sp.ok)} error={errorText(t, typeof sp.error === "string" ? sp.error : null)} />
-      <CatalogueBrowser supabase={supabase} t={t} institutionId={institution.id} mode="manage" basePath="/admin/catalogue" searchParams={sp} />
+      <CatalogueBrowser supabase={supabase} t={t} institutionId={institution.id} mode="manage" basePath="/admin/catalogue" searchParams={sp} canImport={can.manageStudents} />
     </div>
   );
 }

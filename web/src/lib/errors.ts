@@ -16,6 +16,11 @@ const KNOWN = [
   "school_account",
   "rate_limited",
   "duplicate_code",
+  "marks_locked",
+  "note_required",
+  "registration_closed",
+  "not_active",
+  "first_session_not_published",
 ];
 
 /** Turns a Supabase/Postgres error into one of the translated error codes. */

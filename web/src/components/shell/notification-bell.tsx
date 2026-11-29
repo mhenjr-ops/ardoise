@@ -12,7 +12,7 @@ import {
   Inbox,
   Megaphone,
   MessagesSquare,
-  NotebookPen, UserPlus } from "lucide-react";
+  NotebookPen, UserPlus, FileCheck2, FileWarning, Clock3, Pin, CalendarClock } from "lucide-react";
 import type { Locale, Messages } from "@/lib/i18n/messages";
 import { notificationText, timeAgo } from "@/lib/notifications";
 import type { AppNotification, NotificationKind } from "@/lib/types";
@@ -27,6 +27,12 @@ const kindIcon: Record<NotificationKind, typeof Bell> = {
   results: GraduationCap,
   attendance: CalendarCheck2,
   teaching: UserPlus,
+  marks_submitted: ClipboardList,
+  marks_approved: FileCheck2,
+  marks_returned: FileWarning,
+  marks_due: Clock3,
+  notice: Pin,
+  exam: CalendarClock,
 };
 
 type Labels = { title: string; markAllRead: string; seeAll: string; empty: string };

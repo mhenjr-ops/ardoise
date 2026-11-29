@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getI18n } from "@/lib/i18n/server";
 import { formatDate } from "@/lib/format";
 import { fetchAll } from "@/lib/fetch-all";
-import { loadDeliberation, loadUEs, one } from "@/lib/deliberation";
+import { loadDeliberation, loadUEs, one, resultColumns } from "@/lib/deliberation";
 import { buildPvPdf, type PvInput } from "@/lib/pdf";
 
 export async function GET(_request: Request, { params }: RouteContext<"/admin/deliberations/[id]/pv">) {
@@ -14,11 +14,14 @@ export async function GET(_request: Request, { params }: RouteContext<"/admin/de
   } = await supabase.auth.getUser();
   if (!user) return new NextResponse("Unauthorized", { status: 401 });
 
-  // RLS shows deliberations only to the school's admins and registrar.
+  // The school's office, and the dean and head who oversee the programme.
   const d = await loadDeliberation(supabase, id);
   if (!d) return new NextResponse("Not found", { status: 404 });
-  const { data: allowed } = await supabase.rpc("has_inst_role", { inst: d.institution_id, roles: ["admin", "registrar"] });
-  if (allowed !== true) return new NextResponse("Forbidden", { status: 403 });
+  const [{ data: office }, { data: oversees }] = await Promise.all([
+    supabase.rpc("has_inst_role", { inst: d.institution_id, roles: ["admin", "registrar"] }),
+    supabase.rpc("oversees_programme", { p_programme: d.programme_id }),
+  ]);
+  if (office !== true && oversees !== true) return new NextResponse("Forbidden", { status: 403 });
 
   const { t, locale } = await getI18n();
   const [{ data: inst }, ues, results, { data: adj }] = await Promise.all([
@@ -46,11 +49,11 @@ export async function GET(_request: Request, { params }: RouteContext<"/admin/de
     institution: inst?.name ?? "",
     programme: one(d.programme)?.name ?? "",
     level: d.level,
-    semester: semester?.label ?? "",
+    semester: `${semester?.label ?? ""}${d.session === 2 ? ` (${t.office.results.sessions["2"]})` : ""}`,
     year: one(semester?.academic_year)?.label ?? "",
     status: d.status,
     policy: d.policy,
-    ues: ues.map((u) => ({ id: u.id, code: u.code, credits: Number(u.credits) })),
+    ues: resultColumns(ues, results).map((u) => ({ id: u.id, code: u.code, credits: u.credits })),
     results: results.map((r) => ({ ...r, semester_average: r.semester_average === null ? null : Number(r.semester_average) })),
     adjustments: ((adj ?? []) as unknown as Array<{
       bonus: number;
