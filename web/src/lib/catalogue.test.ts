@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { catalogueFromTable, catalogueFromWorkbook, creditsOf, semesterOf } from "./catalogue";
+import { readFileSync } from "node:fs";
 import { parseCsv } from "./roster";
 
 describe("course catalogue files", () => {
@@ -61,5 +62,13 @@ describe("course catalogue files", () => {
 
   it("finds nothing in a file without a code and a title", () => {
     expect(catalogueFromTable([["Name", "Email"], ["A", "a@b.c"]]).rows).toEqual([]);
+  });
+
+  it("reads the list prepared for the University of Bamenda", () => {
+    const book = catalogueFromWorkbook([{ name: "uba", data: parseCsv(readFileSync("data/catalogues/uba.csv", "utf8")) }]);
+    expect(book.rows.length).toBe(7021);
+    expect(book.courses).toBe(6999);
+    const civil = book.rows.find((r) => r.code === "CVLE2101");
+    expect(civil).toMatchObject({ level: "1", semester: "1", school: "NAHPI", department: "Civil Engineering and Architecture" });
   });
 });

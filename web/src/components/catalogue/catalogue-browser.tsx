@@ -5,6 +5,7 @@ import type { Messages } from "@/lib/i18n/messages";
 import { fmt } from "@/lib/i18n/messages-engage";
 import { Badge, Button, Card, Disclosure, Field, Input, Select, buttonClass, cx } from "@/components/ui";
 import { CatalogueImport } from "./catalogue-import";
+import { CatalogueFilterForm } from "./filter-form";
 import {
   importCatalogue,
   leaveTaughtCourse,
@@ -52,6 +53,7 @@ export async function CatalogueBrowser({
   searchParams,
   myDepartment,
   isTeam = false,
+  preparedUrl,
 }: {
   supabase: SupabaseClient;
   t: Messages;
@@ -61,6 +63,8 @@ export async function CatalogueBrowser({
   searchParams: Search;
   myDepartment?: string | null;
   isTeam?: boolean;
+  /** The Ardoise team's prepared course list for this university, if there is one. */
+  preparedUrl?: string;
 }) {
   const c = t.catalogue;
   const q = param(searchParams, "q");
@@ -74,7 +78,7 @@ export async function CatalogueBrowser({
   const mine = mode === "teach" && param(searchParams, "mine", 2) === "1";
   const pageN = Math.max(1, Math.min(1000, Number(param(searchParams, "page", 4)) || 1));
 
-  const [{ data: found, error }, { data: deptRows }] = await Promise.all([
+  const [{ data: found, error }, { data: deptRows }, { count: catalogueSize }] = await Promise.all([
     supabase.rpc("catalogue_search", {
       p_institution: institutionId,
       p_query: q,
@@ -86,6 +90,7 @@ export async function CatalogueBrowser({
       p_limit: PER_PAGE,
     }),
     supabase.from("departments").select("id, name, faculty:faculties(name, code)").eq("institution_id", institutionId).order("name"),
+    supabase.from("catalogue_courses").select("id", { count: "exact", head: true }).eq("institution_id", institutionId).is("retired_at", null),
   ]);
   const rows = (error ? [] : (found ?? [])) as Row[];
   const total = rows[0]?.total ?? 0;
@@ -197,7 +202,7 @@ export async function CatalogueBrowser({
   return (
     <div className="space-y-5">
       {mode === "manage" ? (
-        <Disclosure summary={c.importTitle} open={total === 0 && !q && !dept && !year && !sem}>
+        <Disclosure summary={c.importTitle} open={(catalogueSize ?? 0) < 100 || (total === 0 && !q && !dept && !year && !sem)}>
           <p className="mb-2 text-[14.5px] leading-relaxed text-slate-600">{c.importBody}</p>
           {isTeam ? <p className="mb-3 text-[13.5px] text-slate-500">{c.importTeamNote}</p> : null}
           <CatalogueImport
@@ -216,12 +221,14 @@ export async function CatalogueBrowser({
               unknownDeps: c.unknownDeps,
               error: c.error,
               columns: c.columns,
+              usePrepared: preparedUrl ? c.usePrepared : undefined,
             }}
+            preparedUrl={preparedUrl}
           />
         </Disclosure>
       ) : null}
 
-      <form className="flex flex-wrap items-end gap-2" role="search" action={basePath}>
+      <CatalogueFilterForm action={basePath}>
         <div className="relative min-w-[200px] flex-[2]">
           <Search size={17} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" aria-hidden />
           <Input name="q" defaultValue={q} placeholder={c.search} aria-label={c.search} className="pl-9" />
@@ -238,7 +245,7 @@ export async function CatalogueBrowser({
             </optgroup>
           ))}
         </Select>
-        <Select name="year" defaultValue={year ? String(year) : ""} aria-label={c.yearLabel} className="w-auto flex-1">
+        <Select name="year" defaultValue={year ? String(year) : ""} aria-label={c.yearLabel} className="min-w-[130px] flex-1">
           <option value="">{c.allYears}</option>
           {YEARS.map((y) => (
             <option key={y} value={y}>
@@ -246,7 +253,7 @@ export async function CatalogueBrowser({
             </option>
           ))}
         </Select>
-        <Select name="sem" defaultValue={sem ? String(sem) : ""} aria-label={c.semesterLabel} className="w-auto flex-1">
+        <Select name="sem" defaultValue={sem ? String(sem) : ""} aria-label={c.semesterLabel} className="min-w-[160px] flex-1">
           <option value="">{c.allSemesters}</option>
           <option value="1">{fmt(c.semester, { n: 1 })}</option>
           <option value="2">{fmt(c.semester, { n: 2 })}</option>
@@ -260,7 +267,7 @@ export async function CatalogueBrowser({
         <Button type="submit" variant="secondary">
           {c.filter}
         </Button>
-      </form>
+      </CatalogueFilterForm>
 
       <p className="text-[13.5px] text-slate-500">
         {total ? fmt(c.page, { from: (pageN - 1) * PER_PAGE + 1, to: (pageN - 1) * PER_PAGE + rows.length, total }) : null}
@@ -346,7 +353,15 @@ export async function CatalogueBrowser({
           </ul>
         </Card>
       ) : (
-        <Card className="p-6 text-[15px] text-slate-600">{c.none}</Card>
+        <Card className="space-y-1.5 p-6 text-[15px] text-slate-600">
+          <p className="font-semibold text-slate-800">{c.none}</p>
+          <p>{fmt(c.catalogueSize, { n: catalogueSize ?? 0 })}</p>
+          {dept || year || sem || q || mine ? (
+            <Link href={`${basePath}?dept=all`} className="inline-block font-semibold text-brand-600 hover:underline">
+              {c.clearFilters}
+            </Link>
+          ) : null}
+        </Card>
       )}
 
       {total > PER_PAGE ? (

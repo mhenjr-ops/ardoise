@@ -80,11 +80,22 @@ export function FormBUpload({ labels }: { labels: Labels }) {
     router.refresh();
   }
 
+  const registerButton = (s: { kind: "preview" | "applying"; file: File; data: Preview }) => (
+    <button
+      type="button"
+      className={buttonClass("primary", "md")}
+      disabled={s.kind === "applying"}
+      onClick={() => void apply(s.file, s.data)}
+    >
+      {s.kind === "applying" ? labels.registering : fill(labels.register, { n: s.data.courses.length })}
+    </button>
+  );
+
   const status = (s: Course["status"]) =>
     s === "in" ? (
       <span className="text-leaf-700">{labels.statusIn}</span>
     ) : s === "joins" ? (
-      <span className="text-brand-700">{labels.statusJoins}</span>
+      <span className="text-slate-600">{labels.statusJoins}</span>
     ) : (
       <span className="text-slate-500">{labels.statusWaiting}</span>
     );
@@ -127,7 +138,10 @@ export function FormBUpload({ labels }: { labels: Labels }) {
               {state.data.year_ok ? fill(labels.yearOk, { y: state.data.academic_year ?? "" }) : labels.yearUnknown}
             </li>
           </ul>
-          <p className="font-semibold text-slate-900">{fill(labels.found, { n: state.data.courses.length })}</p>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-y border-slate-200 py-3">
+            <p className="font-semibold text-slate-900">{fill(labels.found, { n: state.data.courses.length })}</p>
+            {registerButton(state)}
+          </div>
           <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white text-[14px]">
             {state.data.courses.map((c) => (
               <li key={`${c.code}-${c.semester}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-2">
@@ -144,14 +158,7 @@ export function FormBUpload({ labels }: { labels: Labels }) {
             <p className="text-[13.5px] text-slate-600">{fill(labels.unknown, { codes: state.data.unknown.join(", ") })}</p>
           ) : null}
           <p className="text-[13.5px] text-slate-500">{labels.dropNote}</p>
-          <button
-            type="button"
-            className={buttonClass("primary", "md")}
-            disabled={state.kind === "applying"}
-            onClick={() => void apply(state.file, state.data)}
-          >
-            {state.kind === "applying" ? labels.registering : fill(labels.register, { n: state.data.courses.length })}
-          </button>
+          {registerButton(state)}
         </div>
       ) : null}
 

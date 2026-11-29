@@ -6,6 +6,10 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   // The Form B reader (pdf.js) runs as a plain Node package, not bundled.
   serverExternalPackages: ["unpdf"],
+  // Course lists the Ardoise team prepared for a university, served to its console page.
+  outputFileTracingIncludes: {
+    "/api/catalogue/prepared/*": ["./data/catalogues/*.csv"],
+  },
   turbopack: {
     rules: {
       "*.css": {

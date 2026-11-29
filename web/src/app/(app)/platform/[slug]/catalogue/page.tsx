@@ -7,6 +7,7 @@ import { errorText, getI18n } from "@/lib/i18n/server";
 import { Flash, PageHeader } from "@/components/ui";
 import { CatalogueBrowser } from "@/components/catalogue/catalogue-browser";
 import { catalogueFlash } from "@/components/catalogue/flash";
+import { PREPARED_CATALOGUES } from "@/lib/prepared-catalogues";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
@@ -38,6 +39,7 @@ export default async function PlatformCataloguePage({ params, searchParams }: Pa
         basePath={`/platform/${school.slug}/catalogue`}
         searchParams={sp}
         isTeam
+        preparedUrl={PREPARED_CATALOGUES[school.slug] ? `/api/catalogue/prepared/${school.slug}` : undefined}
       />
     </div>
   );

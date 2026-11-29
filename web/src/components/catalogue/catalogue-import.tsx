@@ -15,6 +15,7 @@ type Labels = {
   noData: string;
   badFile: string;
   importAll: string;
+  usePrepared?: string;
   progress: string;
   result: string;
   unknownDeps: string;
@@ -32,10 +33,13 @@ export function CatalogueImport({
   institutionId,
   action,
   labels,
+  preparedUrl,
 }: {
   institutionId: string;
   action: (institutionId: string, rows: CatalogueRow[]) => Promise<CatalogueImportResult | { error: string }>;
   labels: Labels;
+  /** A course list the Ardoise team prepared for this university (console only). */
+  preparedUrl?: string;
 }) {
   const [state, setState] = useState<
     | { kind: "idle" }
@@ -57,23 +61,38 @@ export function CatalogueImport({
       } else {
         sheets = [{ name: file.name, data: parseCsv(await file.text()) }];
       }
-      const book = catalogueFromWorkbook(sheets);
-      if (!book.rows.length) {
-        setState({ kind: "error", message: labels.noData });
-        return;
-      }
-      const order: CatalogueColumn[] = ["code", "title", "level", "semester", "credits", "school", "department"];
-      setState({
-        kind: "ready",
-        file: file.name,
-        rows: book.rows,
-        courses: book.courses,
-        departments: book.departments,
-        columns: order.filter((k) => book.columns[k] !== undefined),
-      });
+      show(file.name, sheets);
     } catch {
       setState({ kind: "error", message: labels.badFile });
     }
+  }
+
+  async function onPrepared(url: string) {
+    setState({ kind: "reading" });
+    try {
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) throw new Error(String(res.status));
+      show(labels.usePrepared ?? "", [{ name: "prepared", data: parseCsv(await res.text()) }]);
+    } catch {
+      setState({ kind: "error", message: labels.badFile });
+    }
+  }
+
+  function show(file: string, sheets: Array<{ name: string; data: Cell[][] }>) {
+    const book = catalogueFromWorkbook(sheets);
+    if (!book.rows.length) {
+      setState({ kind: "error", message: labels.noData });
+      return;
+    }
+    const order: CatalogueColumn[] = ["code", "title", "level", "semester", "credits", "school", "department"];
+    setState({
+      kind: "ready",
+      file,
+      rows: book.rows,
+      courses: book.courses,
+      departments: book.departments,
+      columns: order.filter((k) => book.columns[k] !== undefined),
+    });
   }
 
   function run(rows: CatalogueRow[]) {
@@ -131,6 +150,17 @@ export function CatalogueImport({
           }}
         />
       </label>
+
+      {preparedUrl && labels.usePrepared ? (
+        <button
+          type="button"
+          className={buttonClass("secondary", "md")}
+          disabled={state.kind === "importing" || state.kind === "reading"}
+          onClick={() => void onPrepared(preparedUrl)}
+        >
+          {labels.usePrepared}
+        </button>
+      ) : null}
 
       {state.kind === "reading" ? <p className="text-[14.5px] text-slate-600">{labels.reading}</p> : null}
       {state.kind === "error" ? (
