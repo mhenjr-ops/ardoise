@@ -2,13 +2,16 @@ import { Platform } from 'react-native';
 import { WEB_URL } from '@/lib/bot-check';
 import { supabase } from '@/lib/supabase';
 
-export type FormBCourse = { code: string; title: string; credits: number | null; semester: string; status: 'in' | 'joins' | 'waiting' };
+export type FormBCourse = { code: string; title: string; credits: number | null; semester: string; status: 'in' | 'joins' | 'waiting'; learned?: boolean };
 export type FormBPreview = {
   matricule: string;
   matricule_ok: boolean;
   academic_year: string | null;
   year_ok: boolean | null;
   semester: string;
+  major?: string | null;
+  department?: string | null;
+  credits_form?: number | null;
   other_semester: string[];
   courses: FormBCourse[];
   unknown: string[];

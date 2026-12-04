@@ -274,6 +274,11 @@ const fr = {
     registering: 'Inscription en cours…',
     done: "C'est fait : {joined} cours rejoints maintenant ; {waiting} vous ajouteront dès que leur enseignant les ouvrira ; {removed} retirés.",
     credits: '{n} crédits',
+    programme: '{major}, département {department}.',
+    creditsMatch: '{n} crédits, comme le total de la fiche.',
+    creditsMismatch: '{read} crédits lus, la fiche en annonce {total} : comparez la liste à votre fiche.',
+    newTag: 'Nouveau',
+    newNote: "Les cours marqués Nouveau n'étaient pas encore dans la liste des cours de l'université : votre Form B les y ajoute, et vous rejoignez chacun dès que son enseignant l'ouvre.",
     errors: {
       not_pdf: "Ce fichier n'est pas un PDF.",
       too_large: 'Le fichier dépasse 8 Mo.',
@@ -565,6 +570,11 @@ const en: Dict = {
     registering: 'Registering…',
     done: 'Done: {joined} courses joined now; {waiting} will add you as soon as their lecturer opens them; {removed} removed.',
     credits: '{n} credits',
+    programme: '{major}, {department} department.',
+    creditsMatch: "{n} credits, the same as the form's total.",
+    creditsMismatch: '{read} credits read but the form says {total}: check the list against your form.',
+    newTag: 'New',
+    newNote: "Courses marked New weren't on the university's course list yet: your Form B adds them, and you join each one as soon as its lecturer opens it.",
     errors: {
       not_pdf: "This file isn't a PDF.",
       too_large: 'The file is over 8 MB.',

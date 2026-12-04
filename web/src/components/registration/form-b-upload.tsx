@@ -5,13 +5,16 @@ import { useRouter } from "next/navigation";
 import { Check, FileText } from "lucide-react";
 import { buttonClass } from "@/components/ui";
 
-type Course = { code: string; title: string; credits: number | null; semester: string; status: "in" | "joins" | "waiting" };
+type Course = { code: string; title: string; credits: number | null; semester: string; status: "in" | "joins" | "waiting"; learned?: boolean };
 type Preview = {
   matricule: string;
   matricule_ok: boolean;
   academic_year: string | null;
   year_ok: boolean | null;
   semester: string;
+  major?: string | null;
+  department?: string | null;
+  credits_form?: number | null;
   other_semester: string[];
   courses: Course[];
   unknown: string[];
@@ -37,6 +40,11 @@ type Labels = {
   registering: string;
   done: string;
   credits: string;
+  programme: string;
+  creditsMatch: string;
+  creditsMismatch: string;
+  newTag: string;
+  newNote: string;
   errors: Record<string, string>;
 };
 
@@ -95,6 +103,19 @@ export function FormBUpload({ labels }: { labels: Labels }) {
     </button>
   );
 
+  // The credits read against the total printed on the form: a gap means a line was missed.
+  const creditsLine = (d: Preview) => {
+    const read = d.courses.reduce((sum, c) => sum + Number(c.credits ?? 0), 0);
+    if (d.credits_form === null || d.credits_form === undefined) return null;
+    const ok = Math.abs(read - Number(d.credits_form)) < 0.01;
+    return (
+      <li className={`flex items-center gap-2 ${ok ? "" : "font-medium text-terracotta-700"}`}>
+        <Check size={15} className={ok ? "text-leaf-600" : "text-terracotta-500"} aria-hidden />
+        {ok ? fill(labels.creditsMatch, { n: read }) : fill(labels.creditsMismatch, { read, total: Number(d.credits_form) })}
+      </li>
+    );
+  };
+
   const status = (s: Course["status"]) =>
     s === "in" ? (
       <span className="text-leaf-700">{labels.statusIn}</span>
@@ -145,6 +166,12 @@ export function FormBUpload({ labels }: { labels: Labels }) {
               <Check size={15} className="text-leaf-600" aria-hidden />
               {fill(labels.formFor, { s: state.data.semester })}
             </li>
+            {state.data.major ? (
+              <li className="pl-[23px] text-slate-600">
+                {state.data.department ? fill(labels.programme, { major: state.data.major, department: state.data.department }) : state.data.major}
+              </li>
+            ) : null}
+            {creditsLine(state.data)}
           </ul>
           <div className="flex flex-wrap items-center justify-between gap-3 border-y border-slate-200 py-3">
             <p className="font-semibold text-slate-900">{fill(labels.found, { n: state.data.courses.length })}</p>
@@ -154,7 +181,12 @@ export function FormBUpload({ labels }: { labels: Labels }) {
             {state.data.courses.map((c) => (
               <li key={`${c.code}-${c.semester}`} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-2">
                 <span className="w-24 shrink-0 font-semibold text-brand-600">{c.code}</span>
-                <span className="min-w-0 flex-1 text-slate-800">{c.title}</span>
+                <span className="min-w-0 flex-1 text-slate-800">
+                  {c.title}
+                  {c.learned ? (
+                    <span className="ml-2 rounded-full bg-ochre-50 px-2 py-0.5 text-[11.5px] font-semibold text-ochre-700">{labels.newTag}</span>
+                  ) : null}
+                </span>
                 <span className="text-[13px] text-slate-500">{c.credits ? fill(labels.credits, { n: Number(c.credits) }) : null}</span>
                 <span className="w-full text-[13px] sm:w-auto">{status(c.status)}</span>
               </li>
@@ -168,6 +200,7 @@ export function FormBUpload({ labels }: { labels: Labels }) {
           {state.data.unknown.length ? (
             <p className="text-[13.5px] text-slate-600">{fill(labels.unknown, { codes: state.data.unknown.join(", ") })}</p>
           ) : null}
+          {state.data.courses.some((c) => c.learned) ? <p className="text-[13.5px] text-slate-600">{labels.newNote}</p> : null}
           <p className="text-[13.5px] text-slate-500">{labels.dropNote}</p>
           {registerButton(state)}
         </div>

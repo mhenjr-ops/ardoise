@@ -78,6 +78,11 @@ export default async function RegistrationPage() {
           registering: f.registering,
           done: f.done,
           credits: f.credits,
+          programme: f.programme,
+          creditsMatch: f.creditsMatch,
+          creditsMismatch: f.creditsMismatch,
+          newTag: f.newTag,
+          newNote: f.newNote,
           errors: f.errors,
         }}
       />

@@ -45,6 +45,18 @@ export default function RegistrationScreen() {
     setState({ kind: 'done', data: json.result as FormBApplied });
   }
 
+  // The credits read against the total printed on the form: a gap means a line was missed.
+  function creditsLine(d: FormBPreview) {
+    if (d.credits_form === null || d.credits_form === undefined) return null;
+    const read = d.courses.reduce((sum, c) => sum + Number(c.credits ?? 0), 0);
+    const ok = Math.abs(read - Number(d.credits_form)) < 0.01;
+    return (
+      <Text style={[st.body, !ok && { color: colors.danger }]}>
+        {ok ? `✓ ${fmt(f.creditsMatch, { n: read })}` : fmt(f.creditsMismatch, { read, total: Number(d.credits_form) })}
+      </Text>
+    );
+  }
+
   const busy = state.kind === 'reading' || state.kind === 'applying';
   return (
     <>
@@ -78,6 +90,12 @@ export default function RegistrationScreen() {
                 {state.data.year_ok ? `✓ ${fmt(f.yearOk, { y: state.data.academic_year ?? '' })}` : f.yearUnknown}
               </Text>
               <Text style={st.body}>✓ {fmt(f.formFor, { s: state.data.semester })}</Text>
+              {state.data.major ? (
+                <Text style={st.muted}>
+                  {state.data.department ? fmt(f.programme, { major: state.data.major, department: state.data.department }) : state.data.major}
+                </Text>
+              ) : null}
+              {creditsLine(state.data)}
               <Text style={st.strong}>{fmt(f.found, { n: state.data.courses.length })}</Text>
               <Button
                 title={state.kind === 'applying' ? f.registering : fmt(f.register, { n: state.data.courses.length })}
@@ -96,7 +114,10 @@ export default function RegistrationScreen() {
                       tone={c.status === 'in' ? 'success' : c.status === 'joins' ? 'neutral' : 'warn'}
                     />
                   </View>
-                  <Text style={st.body}>{c.title}</Text>
+                  <Text style={st.body}>
+                    {c.title}
+                    {c.learned ? <Text style={st.newTag}>{`  ${f.newTag}`}</Text> : null}
+                  </Text>
                   {c.credits ? <Text style={st.muted}>{fmt(f.credits, { n: Number(c.credits) })}</Text> : null}
                 </Row>
               ))}
@@ -107,6 +128,7 @@ export default function RegistrationScreen() {
               </Text>
             ) : null}
             {state.data.unknown.length ? <Text style={st.muted}>{fmt(f.unknown, { codes: state.data.unknown.join(', ') })}</Text> : null}
+            {state.data.courses.some((c) => c.learned) ? <Text style={st.muted}>{f.newNote}</Text> : null}
             <Text style={st.muted}>{f.dropNote}</Text>
           </>
         ) : null}
@@ -121,4 +143,5 @@ const st = StyleSheet.create({
   muted: { fontFamily: fonts.body, fontSize: 13.5, lineHeight: 19, color: colors.muted },
   code: { fontFamily: fonts.bold, fontSize: 15, color: colors.board },
   notice: { padding: 14 },
+  newTag: { fontFamily: fonts.bold, fontSize: 12.5, color: colors.ochreText },
 });

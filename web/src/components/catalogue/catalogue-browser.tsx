@@ -34,6 +34,8 @@ type Row = {
   students: number;
   /** The reader may edit this entry (the office anywhere, a head their department's). */
   editable: boolean;
+  /** Where the entry came from: the prepared list, a person, an opened course or a student's Form B. */
+  source: "manual" | "import" | "course" | "form_b";
   total: number;
 };
 type Dept = { id: string; name: string; faculty: string };
@@ -291,6 +293,11 @@ export async function CatalogueBrowser({
                       {r.retired ? (
                         <span className="ml-2 align-middle">
                           <Badge tone="neutral">{c.retired}</Badge>
+                        </span>
+                      ) : null}
+                      {mode === "manage" && r.source === "form_b" ? (
+                        <span className="ml-2 align-middle">
+                          <Badge tone="accent">{c.fromFormB}</Badge>
                         </span>
                       ) : null}
                     </p>
